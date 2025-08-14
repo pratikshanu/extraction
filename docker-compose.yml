@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # This service runs the data extraction API you just built
+  data-extraction-api:
+    build: .
+    container_name: data-extraction-api
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./run_extraction.py:/app/run_extraction.py
+      - ./main.py:/app/main.py
+    environment:
+      # Pass the Mistral API URL to the extraction script via an environment variable
+      - MISTRAL_API_URL=http://mistral-llm-api:8000/v1/chat/completions
+      - MODEL_FOR_EXTRACTION=mistralai/Mistral-Small-3.2-24B-Instruct-2506
+    depends_on:
+      - mistral-llm-api
+    restart: always
+
+  # This service runs the Mistral model with vLLM
+  mistral-llm-api:
+    image: vllm/vllm-openai:latest # Or a custom image you have built
+    container_name: mistral-llm-api
+    # This exposes the API server to the host VM
+    ports:
+      - "8000:8000"
+    # Provide GPU access to the container
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # This command loads and serves the Mistral model
+    # You must have a Hugging Face token for this to work
+    command: >
+      python -m vllm.entrypoints.openai.api_server
+      --model mistralai/Mistral-Small-3.2-24B-Instruct-2506
+      --host 0.0.0.0
+      --port 8000
+      --gpu-memory-utilization 0.9

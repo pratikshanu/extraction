@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+gunicorn
+python-multipart
+requests
+PyMuPDF
+pytesseract
+Pillow
+python-docx
